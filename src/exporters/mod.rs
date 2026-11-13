@@ -4,11 +4,17 @@
 pub mod saif;
 pub mod tcl;
 
-use crate::LookupPoint;
 use crate::netlist::{Module, ModuleLookupError, Netlist};
+use crate::{LookupPoint, StatsMap};
 use std::io::Write;
 use wellen::simple::Waveform;
 use wellen::{Scope, VarRef};
+
+pub struct ExportState<'a, W> {
+    pub stats: &'a StatsMap,
+    pub iteration: usize,
+    pub out: W,
+}
 
 #[derive(Debug, Copy, Clone)]
 enum ModuleRef<'n> {

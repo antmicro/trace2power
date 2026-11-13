@@ -8,7 +8,7 @@ use wellen::VarRef;
 use crate::stats::{PackedStats, SignalStats};
 use crate::{HashVarRef, LookupPoint, indexed_name};
 
-use super::{TraceVisit, TraceVisitCtx, TraceVisitorAgent};
+use super::{ExportState, TraceVisit, TraceVisitCtx, TraceVisitorAgent};
 
 /// Minimal stats, used for Tcl export, hashable to allow grouping
 #[derive(Hash, Eq, Default, PartialEq, PartialOrd, Ord)]
@@ -111,7 +111,7 @@ where
     }
 }
 
-pub fn export<W>(ctx: &crate::Context, mut out: W, iteration: usize) -> std::io::Result<()>
+pub fn export<W>(ctx: &crate::Context, mut state: ExportState<W>) -> std::io::Result<()>
 where
     W: std::io::Write,
 {
@@ -132,7 +132,7 @@ where
     };
 
     let mut visitor_ctx = TraceVisitCtx {
-        out: &mut out,
+        out: &mut state.out,
         waveform: &ctx.wave,
         netlist_root,
         top_module: &ctx.top,
@@ -143,7 +143,7 @@ where
         power_scope: &ctx.power_scope_prefix,
     };
 
-    let mut agent = TclAgent::new(&ctx.stats, iteration);
+    let mut agent = TclAgent::new(state.stats, state.iteration);
     if let LookupPoint::Scope(scope_ref) = ctx.lookup_point {
         let scope_name = ctx.wave.hierarchy()[scope_ref].full_name(ctx.wave.hierarchy());
         let mut scope: Vec<_> = scope_name.split('.').map(ToString::to_string).collect();
@@ -165,7 +165,7 @@ where
                 .expect("Waveform should contain a time unit") as f64,
         );
 
-    writeln!(out, "proc set_pin_activity_and_duty {{}} {{")?;
+    writeln!(state.out, "proc set_pin_activity_and_duty {{}} {{")?;
     for (stats, pins) in agent.grouped_stats {
         let (duty, activity) = if ctx.export_empty {
             (0.0, 0.0)
@@ -179,7 +179,7 @@ where
         };
 
         writeln!(
-            out,
+            state.out,
             "  set_power_activity -pins \"{}\" -activity {} -duty {}",
             itertools::Itertools::intersperse(
                 pins.clone()
@@ -195,7 +195,7 @@ where
         )?;
         if ctx.input_ports_activity {
             writeln!(
-                out,
+                state.out,
                 "  set_power_activity -input_ports \"{}\" -activity {} -duty {}",
                 itertools::Itertools::intersperse(
                     pins.into_iter().map(|n| n[ctx.scope_prefix_length..]
@@ -209,7 +209,7 @@ where
             )?;
         }
     }
-    writeln!(out, "}}")?;
+    writeln!(state.out, "}}")?;
 
     Ok(())
 }

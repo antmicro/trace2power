@@ -8,7 +8,7 @@ use indoc::indoc;
 use std::collections::HashMap;
 use wellen::{Scope, TimescaleUnit, VarRef};
 
-use super::{TraceVisit, TraceVisitCtx, TraceVisitorAgent};
+use super::{ExportState, TraceVisit, TraceVisitCtx, TraceVisitorAgent};
 use crate::HashVarRef;
 
 struct DisplayTimescaleUnit(TimescaleUnit);
@@ -231,7 +231,7 @@ where
     }
 }
 
-pub fn export<W>(ctx: &Context, mut out: W, iteration: usize) -> std::io::Result<()>
+pub fn export<W>(ctx: &Context, mut state: ExportState<W>) -> std::io::Result<()>
 where
     W: std::io::Write,
 {
@@ -246,7 +246,7 @@ where
         .expect("Waveform should contain a timescale");
 
     write!(
-        out,
+        state.out,
         indoc!(
             "
             (SAIFILE
@@ -266,11 +266,15 @@ where
     )?;
 
     if !ctx.ignore_date {
-        writeln!(out, "  (DATE \"{}\")", Utc::now().format("%a %b %-d %T %Y"))?;
+        writeln!(
+            state.out,
+            "  (DATE \"{}\")",
+            Utc::now().format("%a %b %-d %T %Y")
+        )?;
     }
 
     if !ctx.ignore_version {
-        writeln!(out, "  (VERSION \"{}\")", clap::crate_version!())?;
+        writeln!(state.out, "  (VERSION \"{}\")", clap::crate_version!())?;
     }
 
     let netlist_root = match ctx.top_scope {
@@ -283,7 +287,7 @@ where
     };
 
     let mut visitor_ctx = TraceVisitCtx {
-        out: &mut out,
+        out: &mut state.out,
         waveform: &ctx.wave,
         netlist_root,
         top_module: &ctx.top,
@@ -294,10 +298,10 @@ where
         power_scope: &ctx.power_scope_prefix,
     };
 
-    let mut agent = SaifAgent::new(&ctx.stats, iteration, 1);
+    let mut agent = SaifAgent::new(state.stats, state.iteration, 1);
     agent.visit_hierarchy(ctx.lookup_point, &mut visitor_ctx)?;
 
-    write!(out, ")\n")?;
+    write!(state.out, ")\n")?;
 
     Ok(())
 }
