@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::stats::{PackedStats, SignalStats};
-use crate::{Context, indexed_name};
+use crate::{Context, indexed_name, vector_index};
 use chrono::Utc;
 use indoc::indoc;
 use std::collections::HashMap;
@@ -166,8 +166,12 @@ where
                 }
             }
             PackedStats::Vector(stats) => {
-                for (idx, stat) in stats.iter().enumerate() {
-                    let name = format!("{}[{}]", net.name(ctx.waveform.hierarchy()), idx);
+                for (idx, stat) in stats.iter().enumerate().rev() {
+                    let name = format!(
+                        "{}[{}]",
+                        net.name(ctx.waveform.hierarchy()),
+                        vector_index(net, idx)
+                    );
                     if zero {
                         let stat = SignalStats::default();
                         self.write_net_stat(ctx, name, &stat)?;

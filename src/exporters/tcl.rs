@@ -6,7 +6,7 @@ use std::{collections::HashMap, hash::Hash};
 use wellen::VarRef;
 
 use crate::stats::{PackedStats, SignalStats};
-use crate::{HashVarRef, LookupPoint, indexed_name};
+use crate::{HashVarRef, LookupPoint, indexed_name, vector_index};
 
 use super::{ExportState, TraceVisit, TraceVisitCtx, TraceVisitorAgent};
 
@@ -84,7 +84,7 @@ where
                             TclStat::from(stat)
                         })
                         .or_insert_with(|| vec![])
-                        .push(format!("{}[{}]", fname, idx));
+                        .push(format!("{}[{}]", fname, vector_index(net, idx)));
                 }
             }
         }

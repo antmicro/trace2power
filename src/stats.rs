@@ -5,7 +5,7 @@ use itertools::izip;
 use rayon::prelude::*;
 use std::fmt::Debug;
 use std::ops::Range;
-use wellen::{Signal, SignalRef, SignalValue, TimeTableIdx, simple::Waveform};
+use wellen::{Signal, SignalRef, SignalValueRef, TimeTableIdx, simple::Waveform};
 
 #[derive(Debug, Clone)]
 pub struct SignalStats {
@@ -66,7 +66,7 @@ impl SignalStats {
     }
 }
 
-fn val_at(ti: TimeTableIdx, sig: &Signal) -> SignalValue<'_> {
+fn val_at(ti: TimeTableIdx, sig: &Signal) -> SignalValueRef<'_> {
     let offset = sig
         .get_offset(ti)
         .expect("Signal change timestamp should be valid");
@@ -122,7 +122,7 @@ pub fn calc_stats(
         sig,
     );
 
-    let bits = prev_val.bits();
+    let bits = prev_val.width();
 
     // Check if bits are valid, otherwise value is a real number
     let bit_len = if let Some(bit_len) = bits {
@@ -249,7 +249,7 @@ pub fn empty_stats(wave: &Waveform, sig_ref: SignalRef) -> PackedStats {
             .expect("Signal should have at least one value change"),
         sig,
     )
-    .bits();
+    .width();
 
     // Check if bits are valid, otherwise value is a real number
     let bit_len: usize = if let Some(bit_len) = bits {

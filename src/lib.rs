@@ -116,6 +116,17 @@ fn indexed_name(mut name: String, variable: &Var) -> String {
     name
 }
 
+fn vector_index(variable: &Var, offset: usize) -> i64 {
+    let index = variable
+        .index()
+        .expect("Vector variables should have an index range");
+    if index.msb() >= index.lsb() {
+        index.lsb() + offset as i64
+    } else {
+        index.lsb() - offset as i64
+    }
+}
+
 fn get_scope_by_full_name(hier: &Hierarchy, scope_str: &str) -> Option<ScopeRef> {
     hier.lookup_scope(scope_str.split('.').collect::<Vec<_>>().as_slice())
 }
